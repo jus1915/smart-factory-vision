@@ -25,7 +25,7 @@
 
 ## 로드맵
 
-- [ ] **1단계: 데이터 & 베이스라인** — MVTec AD 준비, PatchCore 학습 및 카테고리별 AUROC 측정
+- [ ] **1단계: 데이터 & 베이스라인** (진행 중: 직접 구현으로 bottle 검증 완료) — MVTec AD 준비, PatchCore 학습 및 카테고리별 AUROC 측정
 - [ ] **2단계: 모델 고도화** — 백본/메모리뱅크 비교, 추론 속도 최적화(ONNX/TensorRT)
 - [ ] **3단계: VLM 결함 설명** — CLIP 기반 zero-shot 이상탐지 비교, VLM으로 결함 설명 생성
 - [ ] **4단계: 실시간 파이프라인** — 스트림 입력, 이벤트 판단, 대시보드/알림
@@ -64,7 +64,17 @@ datasets/mvtec_ad/
 
 ## 실험 결과
 
-진행하면서 업데이트합니다.
+### 실험 0 — PatchCore 패치 특징 직접 구현 (bottle)
+
+anomalib 없이 PyTorch로 PatchCore의 핵심(중간 층 패치 특징 + 최근접 거리)을 구현해 원리를 검증했습니다. → [`notebooks/01_feature_extraction.ipynb`](notebooks/01_feature_extraction.ipynb)
+
+| 카테고리 | 정상 학습 이미지 | 메모리 뱅크 | Image AUROC |
+|---|---|---|---|
+| bottle | 20장 (코어셋 없음) | 14,896 패치 × 1,536차원 | 1.0000 |
+
+![bottle 정상/불량 이미지와 이상 맵](docs/images/exp0_bottle_anomaly_map.png)
+
+불량(broken_large) 이미지의 고온 영역이 실제 깨진 위치와 일치합니다. bottle은 MVTec AD에서 가장 쉬운 카테고리라 어려운 카테고리(screw, capsule, transistor)에서 추가 검증이 필요합니다. 자세한 해석은 [개발 기록](docs/devlog.md)에 있습니다.
 
 ## 실험 기록
 
