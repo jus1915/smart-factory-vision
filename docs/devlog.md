@@ -18,3 +18,15 @@
   - AUROC는 임계값 없이 점수 순서만 평가한다(불량-정상 1,260쌍 전부에서 불량 점수가 더 높았다는 뜻). 실제 판정에는 검증 데이터로 정한 임계값이 별도로 필요하다.
   - 지금 단계는 정상/불량 이진 판정이며, 결함 종류 분류는 별도 단계(지도 분류, 클러스터링, VLM)가 필요하다.
 - 다음: anomalib PatchCore(코어셋 포함)로 bottle 재현 후 Pixel AUROC와 AUPRO까지 측정, 이어서 screw 등 어려운 카테고리에서 정상 샘플 수에 따른 성능 변화 실험.
+
+## 2026-11-27 — 실험 1: anomalib PatchCore (bottle)
+
+- 설정: anomalib 2.7.1, WideResNet50 layer2+3, 코어셋 10%, 이웃 9개, MVTecAD 기본 분할(테스트셋 절반을 검증용으로 써서 F1 기준 임계값 결정).
+- 환경 이슈: 처음에 cu121 빌드로 설치한 PyTorch 2.5가 anomalib 2.7.1과 맞지 않아 `torch.compiler.is_exporting` 에러가 났다. PyTorch를 2.10 이상으로 올려 해결했다.
+- 결과: Image AUROC 1.0000, Image F1 0.9920, Pixel AUROC 0.9856, Pixel AUPRO 0.9446. 학습(정상 패치 수집 + 코어셋) 117초.
+- 해석
+  - Image AUROC는 실험 0과 같지만, 메모리 뱅크를 10%로 줄이고도 성능이 유지됐다.
+  - Image F1 0.992는 임계값을 실제로 적용했을 때의 판정 정확도다. 테스트 83장 중 1장 정도가 임계값 근처에서 틀린 수준이다.
+  - Pixel AUROC 0.9856은 PatchCore 논문의 bottle 수치와 같은 수준이다. 작은 깨짐(broken_small)도 위치를 정확히 잡았다.
+  - 기록된 323.5 ms/img는 순수 추론 시간이 아니다. 시각화 이미지 저장과 AUPRO 계산, 데이터 로딩(num_workers=0)이 포함된 테스트 전체 시간이라, 추론 지연은 따로 측정해야 한다.
+- 다음: screw, capsule, transistor 등 어려운 카테고리 실행 → 정상 샘플 수(5, 20, 50, 전체)에 따른 성능 변화 → 순수 추론 지연 측정.

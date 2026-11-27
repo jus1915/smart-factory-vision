@@ -25,7 +25,7 @@
 
 ## 로드맵
 
-- [ ] **1단계: 데이터 & 베이스라인** (진행 중: 직접 구현으로 bottle 검증 완료) — MVTec AD 준비, PatchCore 학습 및 카테고리별 AUROC 측정
+- [ ] **1단계: 데이터 & 베이스라인** (진행 중: bottle 직접 구현 + anomalib 재현 완료) — MVTec AD 준비, PatchCore 학습 및 카테고리별 AUROC 측정
 - [ ] **2단계: 모델 고도화** — 백본/메모리뱅크 비교, 추론 속도 최적화(ONNX/TensorRT)
 - [ ] **3단계: VLM 결함 설명** — CLIP 기반 zero-shot 이상탐지 비교, VLM으로 결함 설명 생성
 - [ ] **4단계: 실시간 파이프라인** — 스트림 입력, 이벤트 판단, 대시보드/알림
@@ -63,6 +63,19 @@ datasets/mvtec_ad/
 ```
 
 ## 실험 결과
+
+### 실험 1 — anomalib PatchCore (bottle)
+
+anomalib 2.7로 PatchCore를 정식 설정(WideResNet50 layer2+3, 코어셋 10%)으로 학습하고, 이미지 단위 판정과 픽셀 단위 위치 정확도를 함께 평가했습니다. → [`scripts/train_patchcore.py`](scripts/train_patchcore.py)
+
+| 카테고리 | Image AUROC | Image F1 | Pixel AUROC | Pixel AUPRO | 학습 시간 |
+|---|---|---|---|---|---|
+| bottle | 1.0000 | 0.9920 | 0.9856 | 0.9446 | 117초 |
+
+![bottle 작은 깨짐(broken_small) 검출 결과](docs/images/exp1_bottle_broken_small.png)
+![bottle 정상 이미지 결과](docs/images/exp1_bottle_good.png)
+
+작은 깨짐(위)도 정답 마스크 위치에 이상 맵이 집중되고, 정상 이미지(아래)는 예측 마스크가 비어 있습니다. Pixel AUROC 0.9856은 PatchCore 논문의 bottle 수치와 같은 수준입니다.
 
 ### 실험 0 — PatchCore 패치 특징 직접 구현 (bottle)
 
