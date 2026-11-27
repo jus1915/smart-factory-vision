@@ -1,0 +1,10 @@
+anomalib>=1.1
+torch
+torchvision
+opencv-python
+numpy
+pandas
+matplotlib
+scikit-learn
+pyyaml
+tqdm

@@ -1,0 +1,32 @@
+# Data & outputs (MVTec AD is CC BY-NC-SA: do not commit)
+datasets/
+results/
+*.tar.xz
+*.zip
+
+# Model weights & caches
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.engine
+.cache/
+lightning_logs/
+wandb/
+mlruns/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.ipynb_checkpoints/
+
+# IDE / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
