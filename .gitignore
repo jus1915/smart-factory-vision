@@ -30,3 +30,7 @@ venv/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Papers and local artifacts
+*.pdf
+*.bundle
