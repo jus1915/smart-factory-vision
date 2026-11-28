@@ -21,7 +21,7 @@
 
 ## 2026-11-27 — 실험 1: anomalib PatchCore (bottle)
 
-- 설정: anomalib 2.7.1, WideResNet50 layer2+3, 코어셋 10%, 이웃 9개, MVTecAD 기본 분할(테스트셋 절반을 검증용으로 써서 F1 기준 임계값 결정).
+- 설정: anomalib 2.7.1, WideResNet50 layer2+3, 코어셋 10%, 이웃 9개, MVTecAD 기본 분할(검증셋 = 테스트셋 복사본, F1 기준 임계값 결정 → 아래 실험 2의 주의 사항 참고).
 - 환경 이슈: 처음에 cu121 빌드로 설치한 PyTorch 2.5가 anomalib 2.7.1과 맞지 않아 `torch.compiler.is_exporting` 에러가 났다. PyTorch를 2.10 이상으로 올려 해결했다.
 - 결과: Image AUROC 1.0000, Image F1 0.9920, Pixel AUROC 0.9856, Pixel AUPRO 0.9446. 학습(정상 패치 수집 + 코어셋) 117초.
 - 해석
@@ -30,3 +30,15 @@
   - Pixel AUROC 0.9856은 PatchCore 논문의 bottle 수치와 같은 수준이다. 작은 깨짐(broken_small)도 위치를 정확히 잡았다.
   - 기록된 323.5 ms/img는 순수 추론 시간이 아니다. 시각화 이미지 저장과 AUPRO 계산, 데이터 로딩(num_workers=0)이 포함된 테스트 전체 시간이라, 추론 지연은 따로 측정해야 한다.
 - 다음: screw, capsule, transistor 등 어려운 카테고리 실행 → 정상 샘플 수(5, 20, 50, 전체)에 따른 성능 변화 → 순수 추론 지연 측정.
+
+## 2026-11-27 — 실험 2: anomalib PatchCore, MVTec AD 15개 카테고리
+
+- 설정: 실험 1과 동일. 15개 카테고리 학습 총 40분 (RTX 4060 Laptop 8GB).
+- 평균: Image AUROC 0.9824, Pixel AUROC 0.9802, Pixel AUPRO 0.9295.
+- 재현성: bottle을 세 번 돌려 Image AUROC와 Pixel AUROC가 같고, AUPRO만 0.9446~0.9454로 미세하게 달랐다.
+- 관찰
+  - 낮은 카테고리: toothbrush 0.919(학습 60장, 테스트 42장이라 몇 장만 틀려도 크게 흔들림), pill 0.947(미세한 색·인쇄 결함), screw 0.963(방향이 제각각이라 정상 패치 다양성이 큼).
+  - 텍스처는 Image AUROC 평균 0.993으로 높지만 Pixel AUPRO 평균 0.917로 낮다. tile 0.864, wood 0.886. 넓고 불규칙한 결함에서 이상 맵 경계가 흐려진다.
+  - 논문 보고치와 비교하면 Image AUROC가 1%p 정도 낮다. 전처리(리사이즈·크롭) 차이와 코어셋 샘플링 차이를 원인 후보로 보고 확인이 필요하다.
+- 주의(정정): anomalib 2.7의 기본 `val_split_mode`는 SAME_AS_TEST로, 검증셋이 테스트셋의 복사본이다. 즉 F1 임계값을 테스트셋에서 골랐으므로 Image F1은 낙관적인 값이다. AUROC와 AUPRO는 임계값과 무관해 영향이 없다. 임계값까지 공정하게 평가하려면 검증셋을 테스트셋과 분리해야 한다.
+- 다음: (1) 검증셋 분리 후 임계값 기반 지표 재측정, (2) 정상 샘플 수(5, 20, 50, 전체)에 따른 성능 변화(screw, pill, toothbrush), (3) 순수 추론 지연 측정.
