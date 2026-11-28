@@ -32,6 +32,7 @@ import numpy as np
 import torch
 from anomalib.data import MVTecAD
 from anomalib.engine import Engine
+from lightning.pytorch import seed_everything
 from anomalib.metrics import AUPRO, AUROC, Evaluator, F1Score
 from anomalib.models import Patchcore
 
@@ -120,6 +121,7 @@ def measure_latency(model: Patchcore, datamodule: MVTecAD, warmup: int = 10, run
 
 
 def run_one(category: str, n_train: int | None, seed: int, coreset: float, num_workers: int, latency: bool, setting: str = "paper"):
+    seed_everything(0, workers=True)  # 데이터 순서·코어셋 시작점 고정 → 같은 설정이면 같은 결과
     datamodule = FewShotMVTecAD(
         n_train=n_train,
         subset_seed=seed,

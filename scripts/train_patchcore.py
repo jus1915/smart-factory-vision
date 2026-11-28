@@ -23,6 +23,7 @@ import sys
 
 from anomalib.data import MVTecAD
 from anomalib.engine import Engine
+from lightning.pytorch import seed_everything
 from anomalib.metrics import AUPRO, AUROC, Evaluator, F1Score
 from anomalib.models import Patchcore
 
@@ -58,6 +59,7 @@ def build_model(setting: str, coreset: float, backbone: str, **kwargs) -> Patchc
 
 
 def run(category: str, coreset: float, backbone: str, num_workers: int, setting: str = "paper") -> dict:
+    seed_everything(0, workers=True)  # 데이터 순서·코어셋 시작점 고정 → 같은 설정이면 같은 결과
     datamodule = MVTecAD(
         root=DATA_ROOT,
         category=category,

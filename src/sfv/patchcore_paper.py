@@ -13,6 +13,11 @@ anomalib 2.7의 Patchcore는 논문과 다른 기본값을 몇 가지 쓴다. �
 | 이미지 점수 | 최댓값 × 이웃 9개 기반 보정 | 패치 점수 최댓값 (최근접 1개) |
 
 나머지(WideResNet-50-2 layer2·layer3, 패치 크기 3, 최근접 1개 거리, 업샘플 + 가우시안 σ=4)는 같다.
+
+평가 관련: anomalib의 기본 후처리는 점수를 검증셋 기준으로 0~1 정규화하면서 범위를 벗어난 값을 잘라내고(clamp),
+지표도 이 잘린 점수로 계산한다. 잘린 값끼리 동점이 생기면 AUROC와 과검출률이 왜곡되므로, 이 모델은 정규화를 끄고
+원래 점수(최근접 거리)로 임계값과 지표를 계산한다. 임계값 결정(검증셋 F1 최대)은 그대로 쓴다.
+(정규화를 끄면 anomalib이 원래 점수에 정규화 임계값 0.5를 적용하는 문제가 있어 RawScorePostProcessor로 고쳤다.)
 """
 
 from __future__ import annotations
@@ -24,6 +29,7 @@ import torch
 import torch.nn.functional as F
 from anomalib.models import Patchcore
 from anomalib.models.image.patchcore.torch_model import PatchcoreModel
+from anomalib.post_processing import PostProcessor
 
 PAPER_IMAGE_SIZE = (256, 256)
 PAPER_CROP_SIZE = (224, 224)
@@ -39,6 +45,25 @@ def _patchify(feature: torch.Tensor, patchsize: int = 3) -> torch.Tensor:
 def _mean_map(vectors: torch.Tensor, dim: int) -> torch.Tensor:
     """(N, D) → (N, dim). 공식 MeanMapper / Aggregator: 1차원 적응형 평균 풀링."""
     return F.adaptive_avg_pool1d(vectors.unsqueeze(1), dim).squeeze(1)
+
+
+class RawScorePostProcessor(PostProcessor):
+    """정규화 없이 원래 점수로 임계값을 적용하는 후처리.
+
+    anomalib 2.7.1의 PostProcessor는 정규화를 꺼도 판정에 정규화된 임계값(1 - sensitivity = 0.5)을 써서,
+    원래 점수(거리 값)에 0.5를 적용하는 문제가 있다. 정규화를 끈 경우 원래 임계값을 쓰도록 고친다.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(enable_normalization=False)
+
+    @property
+    def normalized_image_threshold(self) -> torch.Tensor:
+        return self.image_threshold
+
+    @property
+    def normalized_pixel_threshold(self) -> torch.Tensor:
+        return self.pixel_threshold
 
 
 class PaperPatchcoreModel(PatchcoreModel):
@@ -132,6 +157,7 @@ class PaperPatchcore(Patchcore):
         seed: int = 0,
         **kwargs,
     ) -> None:
+        kwargs.setdefault("post_processor", RawScorePostProcessor())  # 잘림 없는 원래 점수 + 원래 임계값
         kwargs.setdefault(
             "pre_processor",
             Patchcore.configure_pre_processor(image_size=PAPER_IMAGE_SIZE, center_crop_size=PAPER_CROP_SIZE),
