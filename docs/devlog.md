@@ -147,3 +147,22 @@
 - 관찰: 확대는 작은 결함(screw +0.27)에 효과, 크기로 정해지는 결함(bottle broken_large 0.45 → 0)에는 해로움. 정상 기준 이미지는 cable_swap·missing_cable을 0.9 이상으로 올림. 방향·배치 결함(flip, misplaced, grid bent)은 전 조건에서 실패.
 - 결론: VLM은 판정용이 아니라 작업자용 1차 분류·설명으로 쓴다. 6단계 파이프라인에서는 "전체 + PatchCore 확대 + 정상 기준" 입력(조건 D)을 기본으로 하고, 판정은 PatchCore 임계값으로 한다.
 - 다음 후보: 유형별 few-shot 예시 이미지 추가, 확대 비율을 결함 크기(이상 지도 면적)에 맞춰 조절, 8B 모델 비교.
+
+## 2026-11-29 — 실험 6 (1부): PatchCore 코어셋 1·10·25%와 ONNX 변환
+
+- 설정: `PaperPatchcore`, 코어셋 1·10·25%(논문 표의 세 비율), 15개 카테고리, 실험 3과 같은 평가 분할. 지연은 256×256 CPU 텐서 1장 입력 → 점수 CPU 반환까지(전송 포함).
+- ONNX: anomalib `to_onnx`(전처리·후처리 포함, opset 18, dynamo 내보내기). 큰 가중치는 외부 데이터 파일로 저장되므로 크기는 폴더 전체로 잰다. onnxruntime-gpu는 1.27부터 CUDA 13 빌드라 PyTorch cu126·드라이버 CUDA 12.5와 맞지 않음 → 1.26 이하(CUDA 12.8 빌드)로 설치.
+- 결과(평균): Image AUROC 98.89 / 99.04 / 99.08, AUPRO 92.27 / 93.23 / 93.10. PyTorch 24.4 / 30.9 / 45.3 ms, ORT CUDA 9.1 / 15.6 / 26.5 ms, ORT CPU 1.0~1.9 s. ONNX 판정 일치 100%(45개), 점수 차이 최대 1.4e-3.
+- 1%의 손해는 screw에 집중(AUROC 0.985 → 0.967, AUPRO 0.963 → 0.924).
+- 결론: 기본 10%. 지연이 중요하면 카테고리별로 1% 검증 후 적용.
+- EfficientAD-S: 스텝당 181 ms(데이터 읽기 92 ms + 계산 66 ms + 오버헤드) → 70,000 스텝에 카테고리당 3.5시간. 학습 이미지 256 캐시와 Imagenette 상주 작업자 2개로 데이터 읽기를 없애는 수정 적용(결과 동일, 캐시 이미지 차이 0.0 확인). 재측정 후 5개 카테고리부터 학습 예정.
+
+## 2026-11-29 — 실험 6 (2부): EfficientAD-S vs PatchCore
+
+- 프로파일 결과: 스텝당 데이터 읽기 92 ms(MVTec 원본 PNG 71 + Imagenette 21) + 계산 66 ms + 오버헤드 → 181 ms. 진행 표시줄 영향 없음(187 ms). 작업자 4개는 에폭마다 Windows가 프로세스를 다시 띄워 468 ms로 악화. 캐시 + 상주 Imagenette 작업자 2개로 89.9 ms.
+- 학습: 70,000 스텝, 5개 카테고리(bottle, carpet, screw, pill, toothbrush), 카테고리당 약 6,600 s.
+- 결과(5개 평균): Image AUROC 98.94 (PatchCore 10%: 98.73), Pixel AUROC 97.59 (98.64), AUPRO 94.10 (94.29), 미검출 0일 때 과검출률 0.213 (0.223). PyTorch 17.9 ms (30.3), ORT CUDA 11.3 ms (14.9), GPU 메모리 101 MB (259), ONNX 31 MB (165).
+- 카테고리별: pill은 EfficientAD 우세(과검출률 0.62 → 0.23), screw는 PatchCore 우세(0.14 vs 0.48), carpet 위치 정확도는 PatchCore 우세.
+- 이상 값: EfficientAD의 ORT CPU 지연이 10~32 s로 1,000 스텝 점검(2.1 s)과 크게 다름. 측정 환경 영향으로 보고 표에서 제외, 필요하면 재측정.
+- 결론: 기본 검출기 PatchCore 10%. EfficientAD-S는 세팅 비용(카테고리당 1.8시간)이 커서 품종 고정·임베디드 제약 장비용 후보로 남긴다.
+- 다음: 6단계 실시간 파이프라인 + EtherCAT I/O 리젝트 신호 설계.
