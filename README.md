@@ -331,7 +331,7 @@ anomalib 없이 PyTorch로 PatchCore의 핵심(중간 층 패치 특징 + 최근
 
 ## 개념 정리
 
-WideResNet-50-2 구조, kNN 기반 이상 점수, 코어셋 선정 원리는 [`docs/concepts.md`](docs/concepts.md)에 정리했습니다.
+[`docs/concepts.md`](docs/concepts.md)에 실험에 쓴 개념을 정리했습니다: PatchCore(WideResNet-50-2, 패치 특징, kNN, 코어셋)와 설정 근거, 평가 지표(AUROC·AUPRO, 검증셋 분리, 미검출 0일 때 과검출률, McNemar 검정), 촬영 조건 변화의 실패 유형, EfficientAD, VLM 객관식 평가, ONNX 변환과 지연 측정, 면접 대비 질문.
 
 ## 실험 기록
 
